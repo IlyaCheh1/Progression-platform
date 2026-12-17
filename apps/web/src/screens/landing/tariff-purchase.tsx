@@ -4,6 +4,8 @@ import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import Button from "@/components/ui/button";
 import { ADULT_COURSE_SLIDES } from "@/lib/landing/adult-directions";
+import { isMessengerLogin, normalizeMessengerLogin, SIGNUP_CONTACT_ERROR, TARIFF_LEAD_SOURCE } from "@/lib/landing/lead";
+import { submitPublicLead } from "@/lib/landing/submit-lead";
 import {
   PURCHASE_ONLINE_ADDON,
   PURCHASE_PAYMENT_NOTICE,
@@ -37,6 +39,8 @@ export default function TariffPurchase({ tariffId, onClose }: { tariffId: Purcha
   const titleId = useId();
   const [step, setStep] = useState<Step>("phone");
   const [phoneRaw, setPhoneRaw] = useState("");
+  const [telegramRaw, setTelegramRaw] = useState("");
+  const [maxRaw, setMaxRaw] = useState("");
   const [phoneError, setPhoneError] = useState("");
   const [form, setForm] = useState<PurchaseRegistration>({
     name: "",
@@ -44,6 +48,8 @@ export default function TariffPurchase({ tariffId, onClose }: { tariffId: Purcha
     email: "",
     birthDate: "",
     phone: "",
+    telegram: "",
+    max: "",
     gender: "",
   });
   const [formErrors, setFormErrors] = useState<Partial<Record<keyof PurchaseRegistration, string>>>({});
@@ -54,6 +60,7 @@ export default function TariffPurchase({ tariffId, onClose }: { tariffId: Purcha
   const [promoCode, setPromoCode] = useState("");
   const [promoNotice, setPromoNotice] = useState("");
   const [payNotice, setPayNotice] = useState("");
+  const [payBusy, setPayBusy] = useState(false);
   const [infoConsent, setInfoConsent] = useState(false);
 
   useEffect(() => {
@@ -97,13 +104,32 @@ export default function TariffPurchase({ tariffId, onClose }: { tariffId: Purcha
 
   const checkPhone = () => {
     const phone = purchasePhone(phoneRaw);
-    if (!phone) {
-      setPhoneError("Укажите телефон.");
+    const telegramOk = isMessengerLogin(telegramRaw);
+    const maxOk = isMessengerLogin(maxRaw);
+    if (phoneRaw.trim() && !phone) {
+      setPhoneError("Укажите телефон в формате +7 и 10 цифр.");
+      return;
+    }
+    if (telegramRaw.trim() && !telegramOk) {
+      setPhoneError("Укажите логин Telegram.");
+      return;
+    }
+    if (maxRaw.trim() && !maxOk) {
+      setPhoneError("Укажите логин в МАХ.");
+      return;
+    }
+    if (!phone && !telegramOk && !maxOk) {
+      setPhoneError(SIGNUP_CONTACT_ERROR);
       return;
     }
     setPhoneError("");
-    setForm((current) => ({ ...current, phone }));
-    const lookup = lookupPurchaseClient(phone);
+    setForm((current) => ({
+      ...current,
+      phone: phone ?? "",
+      telegram: telegramOk ? normalizeMessengerLogin(telegramRaw) : "",
+      max: maxOk ? normalizeMessengerLogin(maxRaw) : "",
+    }));
+    const lookup = phone ? lookupPurchaseClient(phone) : { known: false };
     if (lookup.known) {
       setStep("subscribe");
       return;
@@ -122,6 +148,42 @@ export default function TariffPurchase({ tariffId, onClose }: { tariffId: Purcha
     const section = SECTIONS.find((item) => item.key === key);
     return section ? [section] : [];
   });
+
+  const submitApplication = async () => {
+    if (sectionKeys.length === 0) {
+      setPayNotice("Выберите хотя бы одну секцию.");
+      return;
+    }
+    const phone = form.phone || purchasePhone(phoneRaw) || "";
+    const name = [form.name, form.surname].map((part) => part.trim()).filter(Boolean).join(" ");
+    if (name.length < 2) {
+      setPayNotice("Укажите имя.");
+      return;
+    }
+    const lines = chosenSections.map((section) => {
+      const row = purchaseTariff(sectionTariffs[section.key] ?? tariffId);
+      return `${section.title}: ${row.lane} · ${row.label} — ${row.priceLabel}`;
+    });
+    if (onlineAddon) lines.push(`${PURCHASE_ONLINE_ADDON.title} — ${PURCHASE_ONLINE_ADDON.priceLabel}`);
+    if (form.birthDate) lines.push(`Дата рождения: ${form.birthDate}`);
+    if (form.gender) lines.push(`Пол: ${form.gender === "female" ? "женский" : "мужской"}`);
+    if (promoCode.trim()) lines.push(`Промокод: ${promoCode.trim()}`);
+    const firstSlide = ADULT_COURSE_SLIDES.find((slide) => slide.key === chosenSections[0]?.key);
+    setPayBusy(true);
+    setPayNotice("");
+    const result = await submitPublicLead({
+      name,
+      phone: phone || undefined,
+      telegram: form.telegram || undefined,
+      max: form.max || undefined,
+      email: form.email.trim() || undefined,
+      direction: firstSlide?.courseSlug,
+      source: TARIFF_LEAD_SOURCE,
+      comment: lines.join("\n"),
+    });
+    setPayBusy(false);
+    setPayNotice(result.ok ? `Заявка отправлена в CRM. ${PURCHASE_PAYMENT_NOTICE}` : result.message);
+  };
 
   return (
     <dialog
@@ -156,6 +218,25 @@ export default function TariffPurchase({ tariffId, onClose }: { tariffId: Purcha
               onChange={(event) => setPhoneRaw(event.target.value)}
             />
           </label>
+          <label className="purchase-phone-row">
+            <input
+              value={telegramRaw}
+              autoComplete="username"
+              aria-label="Логин Telegram"
+              placeholder="Логин Telegram"
+              onChange={(event) => setTelegramRaw(event.target.value)}
+            />
+          </label>
+          <label className="purchase-phone-row">
+            <input
+              value={maxRaw}
+              autoComplete="username"
+              aria-label="Логин в МАХ"
+              placeholder="Логин в МАХ"
+              onChange={(event) => setMaxRaw(event.target.value)}
+            />
+          </label>
+          <p className="text-sm text-white/55">Имя укажете на следующем шаге. Контакт — телефон, Telegram или МАХ.</p>
           {phoneError ? <p className="purchase-error">{phoneError}</p> : null}
           <Button type="button" variant="primary" size="md" className="purchase-phone-check uppercase" onClick={checkPhone}>
             Проверить
@@ -223,6 +304,18 @@ export default function TariffPurchase({ tariffId, onClose }: { tariffId: Purcha
                   value={form.phone}
                   error={formErrors.phone}
                   onChange={(phone) => setForm({ ...form, phone })}
+                />
+                <Field
+                  label="Telegram"
+                  value={form.telegram ?? ""}
+                  error={formErrors.telegram}
+                  onChange={(telegram) => setForm({ ...form, telegram })}
+                />
+                <Field
+                  label="МАХ"
+                  value={form.max ?? ""}
+                  error={formErrors.max}
+                  onChange={(max) => setForm({ ...form, max })}
                 />
                 <SiteSelect
                   label="Пол"
@@ -366,9 +459,10 @@ export default function TariffPurchase({ tariffId, onClose }: { tariffId: Purcha
                   variant="primary"
                   size="md"
                   className="purchase-pay uppercase"
-                  onClick={() => setPayNotice(PURCHASE_PAYMENT_NOTICE)}
+                  disabled={payBusy}
+                  onClick={() => void submitApplication()}
                 >
-                  Оплатить
+                  {payBusy ? "Отправка…" : "Оплатить"}
                 </Button>
               </div>
             </div>

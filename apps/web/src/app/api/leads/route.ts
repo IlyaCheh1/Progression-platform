@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
+import { requireHallRentalAdmin } from "@/lib/hall-rental-admin";
 import { validateLandingLeadInput, type LandingLeadRequest } from "@/lib/landing/lead";
 import { notifyLandingLead } from "@/lib/lead-notify";
 import { appendLandingLead, createLandingLeadId, listLandingLeads } from "@/lib/lead-store";
@@ -75,4 +76,15 @@ export async function POST(request: NextRequest) {
     id: record.id,
     createdAt: record.createdAt,
   });
+}
+
+export async function GET(request: NextRequest) {
+  const auth = await requireHallRentalAdmin(request.headers.get("authorization"));
+  if (!auth.ok) {
+    const message = auth.status === 401 ? "unauthorized" : auth.status === 403 ? "forbidden" : "school_api_unavailable";
+    return NextResponse.json({ error: message }, { status: auth.status });
+  }
+
+  const items = await listLandingLeads();
+  return NextResponse.json({ items, viewer: auth.login });
 }

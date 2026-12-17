@@ -6,6 +6,15 @@ export type LandingLeadNotifyResult = {
   crmLeadId: string | null;
 };
 
+function crmNote(request: LandingLeadRequest): string {
+  const lines = [
+    request.telegram ? `Telegram: @${request.telegram.replace(/^@+/, "")}` : "",
+    request.max ? `МАХ: ${request.max}` : "",
+    request.comment ?? "",
+  ].filter(Boolean);
+  return lines.join("\n").slice(0, 500);
+}
+
 /** Stub: log for ops, best-effort CRM lead. No PII in logs. */
 export async function notifyLandingLead(request: LandingLeadRequest): Promise<LandingLeadNotifyResult> {
   console.info("[landing-lead] new request", {
@@ -29,7 +38,7 @@ export async function notifyLandingLead(request: LandingLeadRequest): Promise<La
         email: request.email ?? "",
         source: request.source,
         direction: request.direction ?? "adults",
-        utm: request.comment ? "comment" : "",
+        utm: crmNote(request),
       }),
     });
     if (res.ok) {

@@ -7,6 +7,8 @@ import { COURSE_LEAD_SOURCE, type LandingLeadFieldErrors } from "@/lib/landing/l
 type FormState = {
   name: string;
   phone: string;
+  telegram: string;
+  max: string;
   email: string;
   comment: string;
 };
@@ -14,6 +16,8 @@ type FormState = {
 const EMPTY: FormState = {
   name: "",
   phone: "",
+  telegram: "",
+  max: "",
   email: "",
   comment: "",
 };
@@ -42,6 +46,8 @@ export default function CourseLeadForm({ direction, accentColor }: CourseLeadFor
         body: JSON.stringify({
           name: form.name,
           phone: form.phone,
+          telegram: form.telegram,
+          max: form.max,
           email: form.email,
           comment: form.comment,
           direction,
@@ -71,7 +77,7 @@ export default function CourseLeadForm({ direction, accentColor }: CourseLeadFor
     return (
       <div className="rounded-2xl border border-mos-line/40 bg-mos-stone/30 p-6 text-center" role="status">
         <p className="font-unbounded text-xl text-mos-text">Заявка отправлена</p>
-        <p className="mt-2 text-sm text-mos-muted">Мы получили обращение. Администратор школы свяжется по телефону.</p>
+        <p className="mt-2 text-sm text-mos-muted">Мы получили обращение. Администратор школы свяжется с вами.</p>
         <button
           type="button"
           className="mt-5 min-h-11 text-sm uppercase tracking-widest"
@@ -104,7 +110,6 @@ export default function CourseLeadForm({ direction, accentColor }: CourseLeadFor
           <input
             type="tel"
             autoComplete="tel"
-            required
             value={form.phone}
             onChange={(event) => setForm((current) => ({ ...current, phone: event.target.value }))}
             className="course-lead-input"
@@ -112,6 +117,31 @@ export default function CourseLeadForm({ direction, accentColor }: CourseLeadFor
           />
           {errors.phone ? <span className="mt-2 block text-sm text-red-400">{errors.phone}</span> : null}
         </label>
+        <label className="block">
+          <span className="mb-2 block text-xs uppercase tracking-[0.12em] text-mos-muted">Telegram</span>
+          <input
+            type="text"
+            autoComplete="username"
+            value={form.telegram}
+            onChange={(event) => setForm((current) => ({ ...current, telegram: event.target.value }))}
+            className="course-lead-input"
+            placeholder="@username"
+          />
+          {errors.telegram ? <span className="mt-2 block text-sm text-red-400">{errors.telegram}</span> : null}
+        </label>
+        <label className="block">
+          <span className="mb-2 block text-xs uppercase tracking-[0.12em] text-mos-muted">МАХ</span>
+          <input
+            type="text"
+            autoComplete="username"
+            value={form.max}
+            onChange={(event) => setForm((current) => ({ ...current, max: event.target.value }))}
+            className="course-lead-input"
+            placeholder="логин"
+          />
+          {errors.max ? <span className="mt-2 block text-sm text-red-400">{errors.max}</span> : null}
+        </label>
+        {errors.contact ? <p className="text-sm text-red-400 sm:col-span-2">{errors.contact}</p> : null}
         <label className="block sm:col-span-2">
           <span className="mb-2 block text-xs uppercase tracking-[0.12em] text-mos-muted">Email (необязательно)</span>
           <input

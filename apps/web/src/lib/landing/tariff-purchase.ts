@@ -1,4 +1,5 @@
 import { normalizePhone } from "./hall-rental.ts";
+import { isMessengerLogin, SIGNUP_CONTACT_ERROR } from "./lead.ts";
 import { LEGAL_ENTITY } from "../legal/content.ts";
 
 /** Landing purchase catalog. These are the public tariff cards, not checkout keys. */
@@ -48,6 +49,8 @@ export type PurchaseRegistration = {
   email: string;
   birthDate: string;
   phone: string;
+  telegram?: string;
+  max?: string;
   gender: PurchaseGender | "";
 };
 
@@ -88,7 +91,13 @@ export function registrationErrors(value: PurchaseRegistration): Partial<Record<
   if (!EMAIL_RE.test(value.email.trim())) errors.email = "Укажите почту.";
   const birthDate = birthDateError(value.birthDate);
   if (birthDate) errors.birthDate = birthDate;
-  if (!purchasePhone(value.phone)) errors.phone = "Укажите телефон в формате +7 и 10 цифр.";
+  const phoneOk = Boolean(purchasePhone(value.phone));
+  const telegramOk = isMessengerLogin(value.telegram);
+  const maxOk = isMessengerLogin(value.max);
+  if (value.phone.trim() && !phoneOk) errors.phone = "Укажите телефон в формате +7 и 10 цифр.";
+  else if (!phoneOk && !telegramOk && !maxOk) errors.phone = SIGNUP_CONTACT_ERROR;
+  if (value.telegram?.trim() && !telegramOk) errors.telegram = "Укажите логин Telegram.";
+  if (value.max?.trim() && !maxOk) errors.max = "Укажите логин в МАХ.";
   if (value.gender !== "female" && value.gender !== "male") errors.gender = "Выберите пол.";
   return errors;
 }

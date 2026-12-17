@@ -96,7 +96,9 @@ describe("landing tariff purchase", () => {
     assert.match(dialog, /purchase-pay-row/);
     assert.doesNotMatch(dialog, /Домашний клуб/);
     assert.doesNotMatch(dialog, /purchase-promo/);
-    assert.doesNotMatch(dialog, /вступительн|localStorage|checkoutMembership|fetch\(/i);
+    assert.doesNotMatch(dialog, /вступительн|localStorage|checkoutMembership|yoomoney/i);
+    assert.match(dialog, /submitPublicLead/);
+    assert.match(dialog, /TARIFF_LEAD_SOURCE/);
     assert.doesNotMatch(dialog, /фитнес|опыт тренировок/i);
     assert.match(dialog, /Давайте знакомиться/);
     assert.doesNotMatch(dialog, /Введите номер телефона|Номер на сайте не сохраняется/);

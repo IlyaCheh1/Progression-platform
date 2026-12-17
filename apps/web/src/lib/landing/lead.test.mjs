@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { COURSE_LEAD_SOURCE, LANDING_LEAD_SOURCE, validateLandingLeadInput } from "./lead.ts";
+import {
+  COURSE_LEAD_SOURCE,
+  LANDING_LEAD_SOURCE,
+  SCHEDULE_LEAD_SOURCE,
+  SIGNUP_CONTACT_ERROR,
+  validateLandingLeadInput,
+} from "./lead.ts";
 
 const valid = {
   name: "Иван Петров",
@@ -32,6 +38,34 @@ describe("validateLandingLeadInput", () => {
     if (!result.ok) return;
     assert.equal(result.value.direction, "sablya");
     assert.equal(result.value.source, COURSE_LEAD_SOURCE);
+  });
+
+  it("accepts a name with telegram or MAX instead of a phone", () => {
+    const telegram = validateLandingLeadInput({
+      name: "Анна",
+      telegram: "@anna_sword",
+      source: SCHEDULE_LEAD_SOURCE,
+    });
+    assert.equal(telegram.ok, true);
+    if (!telegram.ok) return;
+    assert.equal(telegram.value.phone, undefined);
+    assert.equal(telegram.value.telegram, "anna_sword");
+
+    const max = validateLandingLeadInput({ name: "Анна", max: "anna.max" });
+    assert.equal(max.ok, true);
+    if (!max.ok) return;
+    assert.equal(max.value.max, "anna.max");
+  });
+
+  it("rejects a signup without a phone, telegram, or MAX login", () => {
+    const result = validateLandingLeadInput({
+      name: "Ученик",
+      source: SCHEDULE_LEAD_SOURCE,
+      comment: "Пробное: вечерняя группа",
+    });
+    assert.equal(result.ok, false);
+    if (result.ok) return;
+    assert.equal(result.errors.contact, SIGNUP_CONTACT_ERROR);
   });
 
   it("rejects short name, short phone, bad email and bad direction", () => {

@@ -7,6 +7,8 @@ import type { LandingLeadFieldErrors } from "@/lib/landing/lead";
 type FormState = {
   name: string;
   phone: string;
+  telegram: string;
+  max: string;
   email: string;
   comment: string;
 };
@@ -14,6 +16,8 @@ type FormState = {
 const EMPTY: FormState = {
   name: "",
   phone: "",
+  telegram: "",
+  max: "",
   email: "",
   comment: "",
 };
@@ -37,6 +41,8 @@ export default function LandingLeadForm() {
         body: JSON.stringify({
           name: form.name,
           phone: form.phone,
+          telegram: form.telegram,
+          max: form.max,
           email: form.email,
           comment: form.comment,
         }),
@@ -64,7 +70,7 @@ export default function LandingLeadForm() {
     return (
       <div className="landing-lead-form-done promo-card w-full text-center" role="status">
         <p className="font-unbounded text-xl text-white">Заявка отправлена</p>
-        <p className="mt-2 text-sm text-white/55">Мы получили обращение. Администратор школы свяжется по телефону.</p>
+        <p className="mt-2 text-sm text-white/55">Мы получили обращение. Администратор школы свяжется с вами.</p>
         <button type="button" className="mt-5 min-h-11 text-sm uppercase tracking-widest text-mos-amber" onClick={() => setDone(false)}>
           Отправить ещё
         </button>
@@ -92,7 +98,6 @@ export default function LandingLeadForm() {
           <input
             type="tel"
             autoComplete="tel"
-            required
             value={form.phone}
             onChange={(event) => setForm((current) => ({ ...current, phone: event.target.value }))}
             className="hall-rental-input"
@@ -100,6 +105,31 @@ export default function LandingLeadForm() {
           />
           {errors.phone ? <span className="mt-2 block text-sm text-red-300">{errors.phone}</span> : null}
         </label>
+        <label className="block">
+          <span className="mb-2 block text-xs uppercase tracking-[0.12em] text-white/50">Telegram</span>
+          <input
+            type="text"
+            autoComplete="username"
+            value={form.telegram}
+            onChange={(event) => setForm((current) => ({ ...current, telegram: event.target.value }))}
+            className="hall-rental-input"
+            placeholder="@username"
+          />
+          {errors.telegram ? <span className="mt-2 block text-sm text-red-300">{errors.telegram}</span> : null}
+        </label>
+        <label className="block">
+          <span className="mb-2 block text-xs uppercase tracking-[0.12em] text-white/50">МАХ</span>
+          <input
+            type="text"
+            autoComplete="username"
+            value={form.max}
+            onChange={(event) => setForm((current) => ({ ...current, max: event.target.value }))}
+            className="hall-rental-input"
+            placeholder="логин"
+          />
+          {errors.max ? <span className="mt-2 block text-sm text-red-300">{errors.max}</span> : null}
+        </label>
+        {errors.contact ? <p className="text-sm text-red-300 sm:col-span-2">{errors.contact}</p> : null}
         <label className="block sm:col-span-2">
           <span className="mb-2 block text-xs uppercase tracking-[0.12em] text-white/50">Email (необязательно)</span>
           <input
